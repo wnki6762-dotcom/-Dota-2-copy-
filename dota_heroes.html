@@ -1,0 +1,3209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dota 2 Client</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0c1014;
+            color: #ccc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bg-layer {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 40%, rgba(26, 37, 48, 0.5) 0%, rgba(8, 11, 14, 0.95) 100%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ================= ВЕРХНЯЯ ШАПКА ================= */
+        .header {
+            position: relative;
+            z-index: 10;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            background: linear-gradient(180deg, #171d24 0%, #0d1115 100%);
+            border-bottom: 2px solid #232c35;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .dota-logo {
+            width: 32px;
+            height: 32px;
+            background: #d83a2d;
+            clip-path: polygon(15% 0, 85% 0, 100% 85%, 50% 100%, 0 85%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: #111;
+            box-shadow: 0 0 10px rgba(216, 58, 45, 0.7);
+            cursor: pointer;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 25px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-item {
+            color: #7b8893;
+            cursor: pointer;
+            padding: 17px 0;
+            position: relative;
+            transition: color 0.2s;
+        }
+
+        .nav-item:hover {
+            color: #ffffff;
+        }
+
+        .nav-item.active {
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+        }
+
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #d83a2d;
+            box-shadow: 0 0 8px #d83a2d;
+        }
+
+        .header-stats {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .shards {
+            color: #e6a122;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ================= ОСНОВНЫЕ СТРАНИЦЫ ================= */
+        .content-area {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .page {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        /* --- СТРАНИЦА: ГЛАВНОЕ МЕНЮ (DARK CARNIVAL) --- */
+        #page-main {
+            position: relative;
+            justify-content: space-between;
+            padding: 30px 40px;
+            background: url('https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/home/heroes_full.jpg') center/cover no-repeat;
+        }
+
+        .main-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(12,16,20,0.88) 0%, rgba(12,16,20,0.45) 50%, rgba(12,16,20,0.88) 100%);
+            pointer-events: none;
+        }
+
+        .sidebar-left {
+            position: relative;
+            z-index: 2;
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .profile-card {
+            background: rgba(18, 24, 32, 0.9);
+            border: 1px solid #2d3844;
+            border-radius: 4px;
+            padding: 12px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .profile-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 3px;
+            background: #2f3e4e url('https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg') center/cover;
+            border: 1px solid #4a5c6e;
+        }
+
+        .profile-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .profile-status {
+            font-size: 11px;
+            color: #4cd137;
+            margin-top: 2px;
+        }
+
+        .friends-list {
+            background: rgba(18, 24, 32, 0.85);
+            border: 1px solid #2d3844;
+            border-radius: 4px;
+            flex: 1;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 450px;
+        }
+
+        .friends-header {
+            font-size: 11px;
+            font-weight: bold;
+            color: #7b8893;
+            text-transform: uppercase;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #cad3db;
+            cursor: pointer;
+        }
+
+        .friend-item:hover {
+            color: #fff;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2ecc71;
+        }
+
+        /* Центр: Ивент Dark Carnival */
+        .event-center {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .event-logo {
+            font-size: 38px;
+            font-weight: 900;
+            color: #00e5ff;
+            text-shadow: 0 0 20px #00e5ff, 0 0 40px #ff0077;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        .event-subtitle {
+            font-size: 16px;
+            letter-spacing: 6px;
+            color: #ffcc00;
+            margin-top: 5px;
+            font-weight: 800;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.6);
+        }
+
+        .event-art-box {
+            margin: 25px 0;
+            width: 380px;
+            height: 280px;
+            background: url('https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/windrunner.png') center/cover;
+            border-radius: 8px;
+            border: 2px solid #3d4f61;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 229, 255, 0.2);
+            position: relative;
+        }
+
+        .event-action-btn {
+            background: linear-gradient(180deg, #374656, #222c36);
+            border: 1px solid #4a5d72;
+            color: #e1e7ec;
+            padding: 10px 30px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .event-action-btn:hover {
+            border-color: #00e5ff;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+        }
+
+        /* Правая колонка: Магазин */
+        .sidebar-right {
+            position: relative;
+            z-index: 2;
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .shop-banner {
+            background: rgba(18, 24, 32, 0.9);
+            border: 1px solid #2d3844;
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .shop-banner:hover {
+            transform: translateY(-3px);
+            border-color: #d83a2d;
+        }
+
+        .shop-img {
+            width: 100%;
+            height: 140px;
+            background: url('https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png') center/cover;
+        }
+
+        .shop-text {
+            padding: 10px;
+            font-size: 12px;
+            color: #b0c0d0;
+        }
+
+        /* --- СТРАНИЦА: ГЕРОИ --- */
+        #page-heroes {
+            flex-direction: column;
+        }
+
+        .sub-header {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 8px 0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #687480;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .sub-header span {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .sub-header span.active, .sub-header span:hover {
+            color: #e0e5eb;
+        }
+
+        /* Контейнер сетки героев (общий для страницы Героев и для экрана Драфта) */
+        .heroes-grid-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .attr-column {
+            display: flex;
+            flex-direction: column;
+            width: 215px;
+        }
+
+        .attr-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .attr-header.strength { color: #ec4e3d; border-color: rgba(236, 78, 61, 0.4); }
+        .attr-header.agility { color: #2ecc71; border-color: rgba(46, 204, 113, 0.4); }
+        .attr-header.intellect { color: #3498db; border-color: rgba(52, 152, 219, 0.4); }
+        .attr-header.universal { color: #e67e22; border-color: rgba(230, 126, 34, 0.4); }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        /* Карточка героя */
+        .hero-card {
+            position: relative;
+            aspect-ratio: 16 / 20;
+            background: #11161b;
+            border: 1px solid #242f3a;
+            border-radius: 2px;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .hero-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.85);
+            transition: filter 0.15s;
+        }
+
+        .hero-card:hover {
+            transform: scale(1.12);
+            border-color: #ffffff;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
+            z-index: 10;
+        }
+
+        .hero-card:hover img {
+            filter: brightness(1.15);
+        }
+
+        .hero-card.selected-in-draft {
+            border-color: #2ecc71;
+            box-shadow: 0 0 12px #2ecc71;
+            transform: scale(1.08);
+            z-index: 10;
+        }
+
+        .hero-card.disabled-hero {
+            opacity: 0.35;
+            filter: grayscale(0.9);
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+        .hero-name-tooltip {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 2px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            font-size: 8px;
+            font-weight: 700;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            text-transform: uppercase;
+        }
+
+        .hero-card:hover .hero-name-tooltip {
+            opacity: 1;
+        }
+
+        /* ================= НИЖНЯЯ ПАНЕЛЬ С КНОПКОЙ «ИГРАТЬ» ================= */
+        .footer {
+            position: relative;
+            z-index: 10;
+            height: 70px;
+            background: linear-gradient(0deg, #090c0e 0%, #151b22 100%);
+            border-top: 2px solid #232b33;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.8);
+        }
+
+        .party-bar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .party-slot {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px dashed #3a4754;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #556677;
+            font-size: 18px;
+        }
+
+        .party-slot.active {
+            border: 1px solid #4a90e2;
+            background: url('https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg') center/cover;
+        }
+
+        .chat-input-bar {
+            flex: 0.5;
+            display: flex;
+            align-items: center;
+            background: #0f1418;
+            border: 1px solid #222b34;
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: #728292;
+        }
+
+        .play-button {
+            padding: 12px 60px;
+            background: linear-gradient(180deg, #3d8a43 0%, #225a26 100%);
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 900;
+            border: 1px solid #4eb456;
+            border-radius: 3px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(34, 90, 38, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transition: all 0.15s ease-in-out;
+        }
+
+        .play-button:hover {
+            background: linear-gradient(180deg, #48a44f 0%, #27692c 100%);
+            box-shadow: 0 6px 20px rgba(78, 180, 86, 0.7);
+            transform: translateY(-2px);
+        }
+
+        .play-button:active {
+            transform: translateY(1px);
+        }
+
+        /* ================= ВЫЕЗЖАЮЩАЯ ПАНЕЛЬ РЕЖИМОВ ================= */
+        .play-drawer {
+            position: absolute;
+            right: -360px;
+            bottom: 70px;
+            width: 340px;
+            height: calc(100vh - 125px);
+            background: linear-gradient(180deg, rgba(16, 21, 26, 0.98), rgba(9, 12, 15, 0.98));
+            border-left: 2px solid #2d3844;
+            border-top: 1px solid #2d3844;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.8);
+            background-image: linear-gradient(rgba(10,13,16,0.85), rgba(10,13,16,0.92)), url('https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/windrunner.png');
+            background-size: cover;
+            background-position: top center;
+        }
+
+        .play-drawer.open {
+            right: 0;
+        }
+
+        .drawer-close {
+            position: absolute;
+            left: -30px;
+            top: 20px;
+            width: 30px;
+            height: 40px;
+            background: #171d24;
+            border: 1px solid #2d3844;
+            border-right: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #8899a6;
+            font-size: 16px;
+        }
+
+        .drawer-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .mode-section-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #7b8893;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 2px;
+            border-left: 3px solid #7b8893;
+        }
+
+        .mode-section-title.active {
+            color: #4cd137;
+            border-left-color: #4cd137;
+        }
+
+        .mode-option {
+            position: relative;
+            background: rgba(20, 27, 34, 0.85);
+            border: 1px solid #2c3846;
+            border-radius: 3px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .mode-option:hover {
+            border-color: #586f87;
+            background: rgba(28, 38, 48, 0.95);
+        }
+
+        .mode-option.selected {
+            border-color: #3b97d3;
+            background: linear-gradient(90deg, rgba(30, 50, 70, 0.9), rgba(20, 30, 40, 0.9));
+        }
+
+        .checkbox-box {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #556677;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .mode-option.selected .checkbox-box {
+            background: #3b97d3;
+            border-color: #3b97d3;
+        }
+
+        .mode-title {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #ffffff;
+        }
+
+        .mode-desc {
+            font-size: 10px;
+            color: #7b8893;
+        }
+
+        .drawer-footer {
+            padding: 20px;
+            background: rgba(10, 13, 16, 0.9);
+            border-top: 1px solid #232c35;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .find-match-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(180deg, #3d8a43 0%, #225a26 100%);
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 900;
+            border: 1px solid #4eb456;
+            border-radius: 3px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(34, 90, 38, 0.7);
+            transition: all 0.2s;
+        }
+
+        .find-match-btn:hover {
+            background: linear-gradient(180deg, #48a44f 0%, #27692c 100%);
+            box-shadow: 0 6px 20px rgba(78, 180, 86, 0.8);
+        }
+
+        .searching-status {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0, 150, 255, 0.1);
+            border: 1px solid #0096ff;
+            border-radius: 4px;
+        }
+
+        .searching-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 150, 255, 0.3);
+            border-top-color: #00e5ff;
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ================= МОДАЛЬНОЕ ОКНО «ИГРА НАЙДЕНА» ================= */
+        .match-found-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-box {
+            background: linear-gradient(180deg, #1b242e, #10141a);
+            border: 2px solid #2ecc71;
+            box-shadow: 0 0 30px rgba(46, 204, 113, 0.4);
+            border-radius: 6px;
+            padding: 30px 50px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            animation: popIn 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: #2ecc71;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .accept-match-btn {
+            padding: 14px 40px;
+            background: linear-gradient(180deg, #2ecc71, #27ae60);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.5);
+            transition: all 0.2s;
+        }
+
+        .accept-match-btn:hover {
+            background: linear-gradient(180deg, #27ae60, #1e824c);
+            transform: scale(1.03);
+        }
+
+        /* ================= ЭКРАН ВЫБОРА ГЕРОЕВ (DRAFT / PICK SCREEN) ================= */
+        #draft-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            background: radial-gradient(circle at 50% 30%, #161e27, #07090b 90%);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Верхняя панель команд и таймер */
+        .draft-top-bar {
+            height: 90px;
+            background: linear-gradient(180deg, rgba(14, 19, 24, 0.95), rgba(8, 11, 14, 0.95));
+            border-bottom: 2px solid #232d37;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Команда Света */
+        .team-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .team-title {
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .team-radiant .team-title {
+            color: #2ecc71;
+            text-shadow: 0 0 10px rgba(46, 204, 113, 0.5);
+        }
+
+        .team-dire .team-title {
+            color: #e74c3c;
+            text-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+        }
+
+        .slots-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .draft-slot {
+            width: 50px;
+            height: 65px;
+            background: #11171d;
+            border: 1px solid #2a3541;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .draft-slot.my-slot {
+            border: 2px solid #2ecc71;
+            box-shadow: 0 0 12px rgba(46, 204, 113, 0.4);
+        }
+
+        .draft-slot.bot-slot {
+            border: 2px solid #e74c3c;
+            box-shadow: 0 0 12px rgba(231, 76, 60, 0.4);
+        }
+
+        .draft-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .slot-label {
+            font-size: 8px;
+            font-weight: 800;
+            color: #7b8893;
+            text-align: center;
+            padding: 2px;
+            text-transform: uppercase;
+        }
+
+        .draft-slot.locked img {
+            display: block;
+        }
+
+        .draft-slot.locked .slot-label {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            font-size: 7px;
+        }
+
+        /* Центральная часть шапки драфта: Таймер */
+        .draft-center-timer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .draft-mode-badge {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #8899a6;
+            text-transform: uppercase;
+        }
+
+        .draft-timer-val {
+            font-size: 38px;
+            font-weight: 900;
+            color: #f1c40f;
+            text-shadow: 0 0 15px rgba(241, 196, 15, 0.6);
+            letter-spacing: 2px;
+            line-height: 1;
+            margin: 2px 0;
+        }
+
+        .draft-phase-sub {
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            color: #4cd137;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* Центр экрана драфта */
+        .draft-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Нижняя панель подтверждения выбора и описания способностей */
+        .draft-bottom-bar {
+            height: 110px;
+            background: linear-gradient(0deg, #090c0e 0%, #131920 100%);
+            border-top: 2px solid #232d37;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .hero-preview-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            width: 280px;
+        }
+
+        .preview-avatar {
+            width: 65px;
+            height: 80px;
+            background: #151d24;
+            border: 2px solid #3c4957;
+            border-radius: 4px;
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        .preview-details h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 1px;
+        }
+
+        .preview-details .attr-badge {
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 4px;
+            display: inline-block;
+        }
+
+        .preview-details .hero-roles {
+            font-size: 11px;
+            color: #7b8893;
+            margin-top: 3px;
+        }
+
+        /* Способности (скиллы) */
+        .hero-skills-center {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .skill-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid #293440;
+            border-radius: 4px;
+            padding: 8px 12px;
+            max-width: 210px;
+        }
+
+        .skill-icon-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 3px;
+            background: #232f3b;
+            border: 1px solid #3b4e63;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 14px;
+            color: #00e5ff;
+            text-shadow: 0 0 6px #00e5ff;
+            flex-shrink: 0;
+        }
+
+        .skill-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .skill-name {
+            font-size: 12px;
+            font-weight: bold;
+            color: #e1e7ec;
+        }
+
+        .skill-desc {
+            font-size: 10px;
+            color: #8899a6;
+            margin-top: 2px;
+            line-height: 1.2;
+        }
+
+        /* Кнопка "ВЫБРАТЬ ГЕРОЯ" */
+        .lock-in-btn {
+            padding: 16px 50px;
+            background: linear-gradient(180deg, #d8892d 0%, #995514 100%);
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 900;
+            border: 1px solid #f1a94e;
+            border-radius: 3px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(216, 137, 45, 0.5);
+            transition: all 0.2s;
+        }
+
+        .lock-in-btn.ready-to-pick {
+            background: linear-gradient(180deg, #3d8a43 0%, #225a26 100%);
+            border-color: #4eb456;
+            box-shadow: 0 4px 20px rgba(78, 180, 86, 0.7);
+        }
+
+        .lock-in-btn.ready-to-pick:hover {
+            background: linear-gradient(180deg, #48a44f 0%, #27692c 100%);
+            transform: translateY(-2px);
+        }
+
+        .lock-in-btn:disabled {
+            background: #232c35;
+            border-color: #384654;
+            color: #6a7988;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Оверлей обратного отсчета */
+        .match-start-countdown-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .countdown-title {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            color: #2ecc71;
+            text-transform: uppercase;
+        }
+
+        .countdown-number {
+            font-size: 90px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 30px #2ecc71, 0 0 60px #2ecc71;
+            animation: pulseCount 1s infinite;
+        }
+
+        @keyframes pulseCount {
+            0% { transform: scale(1.1); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1.1); }
+        }
+
+        /* ================= ЭКРАН ИГРЫ (#game-screen) ================= */
+        #game-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 150;
+            background: radial-gradient(circle at 50% 50%, #151e28, #050709 95%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px;
+        }
+
+        .game-header-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 50px;
+            width: 100%;
+        }
+
+        .vs-player-box {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(20, 28, 38, 0.8);
+            border: 1px solid #2d3b4d;
+            border-radius: 6px;
+            padding: 12px 25px;
+        }
+
+        .vs-player-box.radiant {
+            border-left: 4px solid #2ecc71;
+        }
+
+        .vs-player-box.dire {
+            border-right: 4px solid #e74c3c;
+        }
+
+        .vs-hero-portrait {
+            width: 60px;
+            height: 75px;
+            border-radius: 4px;
+            border: 2px solid #4a5c6e;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .vs-center-badge {
+            font-size: 28px;
+            font-weight: 900;
+            color: #f39c12;
+            text-shadow: 0 0 15px #f39c12;
+            letter-spacing: 3px;
+        }
+
+        /* Контейнер 3D Арены (Заглушка для последующего внедрения движка/Three.js) */
+        .arena-container {
+            width: 75%;
+            height: 55%;
+            background: #090d12;
+            border: 2px dashed #2ecc71;
+            box-shadow: 0 0 30px rgba(46, 204, 113, 0.2);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .arena-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(46, 204, 113, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        #arena-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .match-hud {
+            position: absolute;
+            z-index: 20;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .hud-hero-card {
+            position: absolute;
+            left: 14px;
+            bottom: 14px;
+            width: 278px;
+            padding: 8px;
+            background: rgba(5, 9, 12, 0.82);
+            border: 1px solid #34505b;
+            border-radius: 6px;
+            display: grid;
+            grid-template-columns: 58px 1fr;
+            gap: 8px;
+        }
+
+        .hud-hero-card img {
+            width: 58px;
+            height: 58px;
+            object-fit: cover;
+            border: 1px solid #607886;
+            border-radius: 5px;
+        }
+
+        .hud-hero-info {
+            min-width: 0;
+        }
+
+        .hud-hero-name {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 900;
+            color: #f4f7f8;
+        }
+
+        .hud-hero-role,
+        .hud-hero-stats {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #91a3ae;
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        .hud-respawn {
+            display: none;
+            color: #ffd85a;
+            font-size: 10px;
+            font-weight: 900;
+            margin-top: 4px;
+        }
+
+        .hud-bar {
+            height: 8px;
+            margin-top: 6px;
+            background: #30191b;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .hud-bar > i {
+            display: block;
+            height: 100%;
+            width: 100%;
+            background: #39b54a;
+            transition: width .15s;
+        }
+
+        .hud-bar.mana > i {
+            background: #3a82ff;
+        }
+
+        .hud-skills {
+            position: absolute;
+            left: 50%;
+            bottom: 14px;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+        }
+
+        .skill-icon {
+            width: 58px;
+            height: 58px;
+            display: grid;
+            place-items: center;
+            background: rgba(11, 18, 24, .9);
+            border: 2px solid #4a6573;
+            border-radius: 7px;
+            color: #fff;
+            font-weight: 900;
+            position: relative;
+            cursor: pointer;
+            font-size: 11px;
+            line-height: 1.15;
+            text-align: center;
+            padding: 0;
+            font-family: inherit;
+        }
+
+        .skill-icon b {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            background: rgba(0, 0, 0, .65);
+            font-size: 18px;
+            opacity: 0;
+        }
+
+        .hud-top {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 14px;
+            background: rgba(5, 9, 12, .82);
+            border: 1px solid #34505b;
+            border-radius: 6px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .hud-gold {
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            padding: 9px 14px;
+            background: rgba(5, 9, 12, .82);
+            border: 1px solid #b78625;
+            border-radius: 6px;
+            color: #ffd85a;
+            font-weight: 900;
+        }
+
+        .restart-btn {
+            position: absolute;
+            right: 14px;
+            top: 10px;
+            pointer-events: auto;
+            padding: 8px 13px;
+            border: 1px solid #7e3d37;
+            background: #2b1717;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .shop-btn {
+            position: absolute;
+            right: 14px;
+            bottom: 64px;
+            pointer-events: auto;
+            padding: 8px 14px;
+            border: 1px solid #b78625;
+            background: linear-gradient(180deg, #51391c, #291b12);
+            color: #ffd85a;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .shop-modal {
+            display: none;
+            position: absolute;
+            z-index: 50;
+            inset: 0;
+            align-items: center;
+            justify-content: center;
+            background: rgba(3, 7, 9, .72);
+            pointer-events: auto;
+        }
+
+        .shop-modal.open {
+            display: flex;
+        }
+
+        .shop-panel {
+            width: 410px;
+            padding: 14px;
+            background: linear-gradient(180deg, #1c252c, #0c1116);
+            border: 1px solid #6f5630;
+            border-radius: 8px;
+            box-shadow: 0 12px 40px #000;
+        }
+
+        .shop-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #ffd85a;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .shop-close {
+            border: 0;
+            background: transparent;
+            color: #aab8c2;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .shop-item {
+            display: grid;
+            grid-template-columns: 42px 1fr auto;
+            align-items: center;
+            gap: 8px;
+            min-height: 58px;
+            padding: 7px;
+            background: #111922;
+            border: 1px solid #3c4e5b;
+            border-radius: 5px;
+        }
+
+        .shop-item-icon {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            background: #29353f;
+            border: 1px solid #6c7d88;
+            border-radius: 4px;
+            font-size: 22px;
+        }
+
+        .shop-item-copy {
+            min-width: 0;
+            font-size: 11px;
+            color: #9aacb7;
+        }
+
+        .shop-item-copy b {
+            display: block;
+            color: #e7edf1;
+            font-size: 12px;
+        }
+
+        .shop-item button {
+            padding: 6px 8px;
+            border: 1px solid #8d6d2d;
+            background: #3a2a16;
+            color: #ffd85a;
+            cursor: pointer;
+            font-weight: 900;
+        }
+
+        .shop-item button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .shop-toast {
+            position: absolute;
+            z-index: 60;
+            left: 50%;
+            bottom: 82px;
+            transform: translateX(-50%);
+            padding: 8px 13px;
+            background: rgba(14, 20, 25, .96);
+            border: 1px solid #ba8a2e;
+            color: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s;
+        }
+
+        .shop-toast.show {
+            opacity: 1;
+        }
+
+        .floating-gold {
+            position: absolute;
+            z-index: 30;
+            color: #ffd85a;
+            font-weight: 900;
+            text-shadow: 0 2px 4px #000;
+            pointer-events: none;
+            animation: floatGold 1s ease-out forwards;
+        }
+
+        @keyframes floatGold {
+            from { transform: translate(-50%, 0); opacity: 1; }
+            to { transform: translate(-50%, -55px); opacity: 0; }
+        }
+
+        .arena-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .arena-subtitle {
+            font-size: 14px;
+            color: #8899a6;
+            max-width: 500px;
+            line-height: 1.5;
+        }
+
+        .back-to-menu-btn {
+            padding: 14px 45px;
+            background: linear-gradient(180deg, #374656, #222c36);
+            border: 1px solid #4a5d72;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+            transition: all 0.2s;
+        }
+
+        .back-to-menu-btn:hover {
+            border-color: #00e5ff;
+            color: #00e5ff;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-layer"></div>
+
+    <!-- 1. ВЕРХНЯЯ ШАПКА КЛИЕНТА (Скрывается во время драфта/игры) -->
+    <div id="main-header" class="header">
+        <div class="header-left">
+            <div class="dota-logo" onclick="openPage('main')">D</div>
+            <div class="header-nav">
+                <span id="nav-main" class="nav-item active" onclick="openPage('main')">ГЛАВНАЯ</span>
+                <span id="nav-heroes" class="nav-item" onclick="openPage('heroes')">ГЕРОИ</span>
+                <span class="nav-item">АРСЕНАЛ</span>
+                <span class="nav-item">ПРОСМОТР</span>
+                <span class="nav-item">БАЗА ЗНАНИЙ</span>
+                <span class="nav-item">ИГРОТЕКА</span>
+            </div>
+        </div>
+
+        <div class="header-stats">
+            <div class="shards">🔶 10 060</div>
+            <span>✉️</span>
+            <span>🛡️</span>
+            <span>⚙️</span>
+            <span>⏻</span>
+        </div>
+    </div>
+
+    <!-- 2. ОСНОВНЫЕ СТРАНИЦЫ -->
+    <div id="main-content-area" class="content-area">
+
+        <!-- СТРАНИЦА: ГЛАВНОЕ МЕНЮ (DARK CARNIVAL) -->
+        <div id="page-main" class="page active">
+            <div class="main-overlay"></div>
+
+            <!-- Левый сайдбар -->
+            <div class="sidebar-left">
+                <div class="profile-card">
+                    <div class="profile-avatar"></div>
+                    <div>
+                        <div class="profile-name">w1nk1</div>
+                        <div class="profile-status">В главном меню</div>
+                    </div>
+                </div>
+
+                <div class="friends-list">
+                    <div class="friends-header">2 В СЕТИ</div>
+                    <div class="friend-item">
+                        <span class="status-dot"></span>
+                        <span>Étoile (В сети)</span>
+                    </div>
+                    <div class="friend-item">
+                        <span class="status-dot" style="background:#3498db;"></span>
+                        <span>?Skkarr (В игре)</span>
+                    </div>
+
+                    <div class="friends-header" style="margin-top:15px;">НЕ В СЕТИ</div>
+                    <div class="friend-item" style="opacity:0.6;"><span>Le désir?</span></div>
+                    <div class="friend-item" style="opacity:0.6;"><span>Erosha</span></div>
+                    <div class="friend-item" style="opacity:0.6;"><span>skywastrue</span></div>
+                </div>
+            </div>
+
+            <!-- Центр: Событие Dark Carnival -->
+            <div class="event-center">
+                <div class="event-logo">DARK CARNIVAL</div>
+                <div class="event-subtitle">ВСЕЛЕНСКИЙ ХАОС</div>
+                <div class="event-art-box"></div>
+                <button class="event-action-btn">ОТКРЫТЬ СОБЫТИЕ</button>
+            </div>
+
+            <!-- Правый сайдбар: Магазин -->
+            <div class="sidebar-right">
+                <div class="shop-banner">
+                    <div class="shop-img"></div>
+                    <div class="shop-text">
+                        <b>БУТИК БЕЗДЕЛУШЕК</b>
+                        <p style="font-size:10px; color:#8899a6; margin-top:4px;">Новые личности и предметы!</p>
+                    </div>
+                </div>
+                <div class="shop-banner">
+                    <div class="shop-img" style="background-image:url('https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/nevermore.png');"></div>
+                    <div class="shop-text">
+                        <b>TROVE OF TERROR</b>
+                        <p style="font-size:10px; color:#8899a6; margin-top:4px;">Чудовищная коллекция Immortal</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- СТРАНИЦА: ГЕРОИ -->
+        <div id="page-heroes" class="page">
+            <div class="sub-header">
+                <span class="active">ГЕРОИ</span>
+                <span>/</span>
+                <span>РУКОВОДСТВА</span>
+                <span>/</span>
+                <span>ТРЕНДЫ</span>
+            </div>
+
+            <!-- Сетка героев формируется динамически из базы HEROES_DATA -->
+            <div id="client-heroes-grid" class="heroes-grid-wrapper"></div>
+        </div>
+
+    </div>
+
+    <!-- 3. ВЫЕЗЖАЮЩАЯ ПАНЕЛЬ РЕЖИМОВ ИГРЫ -->
+    <div id="play-drawer" class="play-drawer">
+        <div class="drawer-close" onclick="togglePlayDrawer()">▶</div>
+
+        <div class="drawer-content">
+            <div class="mode-section-title">БОЕВОЙ КУБОК 🏆</div>
+            <div class="mode-section-title">ЛОББИ</div>
+            <div class="mode-section-title">ИГРА ПРОТИВ БОТОВ</div>
+
+            <div class="mode-section-title active" style="margin-top:10px;">ОБЫЧНАЯ ИГРА</div>
+
+            <!-- Режим ALL PICK -->
+            <div class="mode-option selected" onclick="toggleMode(this, 'ALL PICK')">
+                <div class="checkbox-box">✓</div>
+                <div>
+                    <div class="mode-title">ALL PICK</div>
+                    <div class="mode-desc">Классический выбор любых героев</div>
+                </div>
+            </div>
+
+            <!-- Режим TURBO -->
+            <div class="mode-option" onclick="toggleMode(this, 'TURBO')">
+                <div class="checkbox-box"></div>
+                <div>
+                    <div class="mode-title">TURBO</div>
+                    <div class="mode-desc">Ускоренное золото и опыт</div>
+                </div>
+            </div>
+
+            <div class="mode-section-title" style="margin-top:10px;">РЕЙТИНГОВАЯ ИГРА 🔒</div>
+        </div>
+
+        <div class="drawer-footer">
+            <div id="searching-box" class="searching-status">
+                <div class="searching-spinner"></div>
+                <div id="search-timer" style="font-size:14px; font-weight:bold; color:#00e5ff;">ПОИСК ИГРЫ (00:04)</div>
+            </div>
+            <button id="find-match-btn" class="find-match-btn" onclick="startMatchmaking()">НАЙТИ ИГРУ</button>
+        </div>
+    </div>
+
+    <!-- 4. НИЖНЯЯ ПАНЕЛЬ КЛИЕНТА (Скрывается во время драфта/игры) -->
+    <div id="main-footer" class="footer">
+        <div class="party-bar">
+            <div class="party-slot active"></div>
+            <div class="party-slot">+</div>
+            <div class="party-slot">+</div>
+            <div class="party-slot">+</div>
+            <div class="party-slot">+</div>
+        </div>
+
+        <div class="chat-input-bar">
+            <span>(Группа): Введите сообщение или символ "/" для команд...</span>
+        </div>
+
+        <button class="play-button" onclick="togglePlayDrawer()">ИГРАТЬ</button>
+    </div>
+
+    <!-- 5. МОДАЛЬНОЕ ОКНО «ИГРА НАЙДЕНА» -->
+    <div id="match-modal" class="match-found-modal">
+        <div class="modal-box">
+            <div class="modal-title">ИГРА НАЙДЕНА!</div>
+            <div style="color:#aaa; font-size:14px;">Режим: <span id="found-mode-name" style="color:#fff; font-weight:bold;">ALL PICK</span></div>
+            <button class="accept-match-btn" onclick="acceptMatch()">ПРИНЯТЬ</button>
+        </div>
+    </div>
+
+    <!-- ================= 6. ЭКРАН ВЫБОРА ГЕРОЕВ (DRAFT / PICK SCREEN) ================= -->
+    <div id="draft-screen">
+        <!-- Верхняя полоса команд и таймер -->
+        <div class="draft-top-bar">
+            <!-- Силы Света (Radiant) -->
+            <div class="team-section team-radiant">
+                <div class="team-title">СИЛЫ СВЕТА</div>
+                <div class="slots-container">
+                    <!-- Слот игрока (подсвечен) -->
+                    <div id="player-draft-slot" class="draft-slot my-slot">
+                        <img id="player-slot-img" src="" alt="Player Hero">
+                        <div id="player-slot-lbl" class="slot-label">w1nk1 (ВЫ)</div>
+                    </div>
+                    <div class="draft-slot"><div class="slot-label">Союзник 2</div></div>
+                    <div class="draft-slot"><div class="slot-label">Союзник 3</div></div>
+                    <div class="draft-slot"><div class="slot-label">Союзник 4</div></div>
+                    <div class="draft-slot"><div class="slot-label">Союзник 5</div></div>
+                </div>
+            </div>
+
+            <!-- Центр: Таймер драфта -->
+            <div class="draft-center-timer">
+                <div id="draft-mode-title" class="draft-mode-badge">ALL PICK</div>
+                <div id="draft-timer-num" class="draft-timer-val">30</div>
+                <div id="draft-status-sub" class="draft-phase-sub">ВЫБЕРИТЕ ГЕРОЯ</div>
+            </div>
+
+            <!-- Силы Тьмы (Dire) -->
+            <div class="team-section team-dire">
+                <div class="slots-container">
+                    <!-- Слот вражеского бота -->
+                    <div id="bot-draft-slot" class="draft-slot bot-slot">
+                        <img id="bot-slot-img" src="" alt="Bot Hero">
+                        <div id="bot-slot-lbl" class="slot-label">ВРАГ (БОТ)</div>
+                    </div>
+                    <div class="draft-slot"><div class="slot-label">Бот 2</div></div>
+                    <div class="draft-slot"><div class="slot-label">Бот 3</div></div>
+                    <div class="draft-slot"><div class="slot-label">Бот 4</div></div>
+                    <div class="draft-slot"><div class="slot-label">Бот 5</div></div>
+                </div>
+                <div class="team-title">СИЛЫ ТЬМЫ</div>
+            </div>
+        </div>
+
+        <!-- Центральная область драфта: Сетка героев -->
+        <div class="draft-main">
+            <div id="draft-heroes-grid" class="heroes-grid-wrapper"></div>
+
+            <!-- Оверлей обратного отсчета до матча -->
+            <div id="countdown-overlay" class="match-start-countdown-overlay">
+                <div class="countdown-title">МАТЧ НАЧНЕТСЯ ЧЕРЕЗ</div>
+                <div id="countdown-digit" class="countdown-number">3</div>
+            </div>
+        </div>
+
+        <!-- Нижняя панель: Превью выбранного героя, 3 скилла и кнопка "Выбрать героя" -->
+        <div class="draft-bottom-bar">
+            <!-- Левая часть: Портрет и имя -->
+            <div class="hero-preview-left">
+                <div id="preview-avatar-box" class="preview-avatar"></div>
+                <div class="preview-details">
+                    <h3 id="preview-name">ВЫБЕРИТЕ ГЕРОЯ</h3>
+                    <span id="preview-attr" class="attr-badge" style="color:#8899a6;">Кликните по герою</span>
+                    <div id="preview-role" class="hero-roles">-</div>
+                </div>
+            </div>
+
+            <!-- Центр: 3 скилла героя -->
+            <div id="preview-skills" class="hero-skills-center">
+                <div class="skill-item">
+                    <div class="skill-icon-badge">Q</div>
+                    <div class="skill-text">
+                        <span id="skill-1-name" class="skill-name">Скилл 1</span>
+                        <span id="skill-1-desc" class="skill-desc">Описание способности</span>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-icon-badge">W</div>
+                    <div class="skill-text">
+                        <span id="skill-2-name" class="skill-name">Скилл 2</span>
+                        <span id="skill-2-desc" class="skill-desc">Описание способности</span>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-icon-badge">E</div>
+                    <div class="skill-text">
+                        <span id="skill-3-name" class="skill-name">Скилл 3 / Ульт</span>
+                        <span id="skill-3-desc" class="skill-desc">Описание способности</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая часть: Кнопка подтверждения Lock In -->
+            <button id="lock-hero-btn" class="lock-in-btn" disabled onclick="lockInHero()">ВЫБРАТЬ ГЕРОЯ</button>
+        </div>
+    </div>
+
+    <!-- ================= 7. ЭКРАН ИГРЫ (#game-screen) ================= -->
+    <div id="game-screen">
+        <div class="game-header-banner">
+            <div class="vs-player-box radiant">
+                <div id="game-player-img" class="vs-hero-portrait"></div>
+                <div>
+                    <div style="font-size:12px; color:#2ecc71; font-weight:bold;">СИЛЫ СВЕТА</div>
+                    <div id="game-player-name" style="font-size:18px; font-weight:900; color:#fff;">w1nk1</div>
+                    <div id="game-player-hero" style="font-size:13px; color:#8899a6;">Герой: -</div>
+                </div>
+            </div>
+
+            <div class="vs-center-badge">VS</div>
+
+            <div class="vs-player-box dire">
+                <div>
+                    <div style="font-size:12px; color:#e74c3c; font-weight:bold; text-align:right;">СИЛЫ ТЬМЫ</div>
+                    <div style="font-size:18px; font-weight:900; color:#fff; text-align:right;">Вражеский Бот</div>
+                    <div id="game-bot-hero" style="font-size:13px; color:#8899a6; text-align:right;">Герой: -</div>
+                </div>
+                <div id="game-bot-img" class="vs-hero-portrait"></div>
+            </div>
+        </div>
+
+        <!-- 3D Арена -->
+        <div class="arena-container">
+            <canvas id="arena-canvas"></canvas>
+            <div class="match-hud">
+                <div class="hud-hero-card">
+                    <img id="hud-hero-img" alt="">
+                    <div class="hud-hero-info">
+                        <div class="hud-hero-name"><span id="hud-hero-name">Герой</span><span id="hud-hero-attr"></span></div>
+                        <div id="hud-hero-role" class="hud-hero-role">Роль</div>
+                        <div>HP <span id="hud-hp">100</span></div>
+                        <div class="hud-bar"><i id="hud-hp-bar"></i></div>
+                        <div>Мана <span id="hud-mana">100</span></div>
+                        <div class="hud-bar mana"><i id="hud-mana-bar"></i></div>
+                        <div id="hud-hero-stats" class="hud-hero-stats">Урон · Радиус · Скорость</div>
+                        <div id="hud-respawn" class="hud-respawn"></div>
+                    </div>
+                </div>
+                <div class="hud-skills">
+                    <button type="button" class="skill-icon" onclick="castQ()" title="Q — удар">Q<br>Удар<b id="skill-q-cd"></b></button>
+                    <button type="button" class="skill-icon" onclick="castW()" title="W — волна">W<br>Волна<b id="skill-w-cd"></b></button>
+                    <div class="skill-icon" title="ЛКМ — обычная автоатака">ЛКМ<br>Атака</div>
+                </div>
+                <div id="hud-score" class="hud-top">Башни СВЕТ/ТЬМА: 0/0 · Трон: 0/0</div>
+                <div id="hud-gold" class="hud-gold">Золото: 0</div>
+                <button class="shop-btn" onclick="openShop()">МАГАЗИН</button>
+                <button class="restart-btn" onclick="restartMatch()">РЕСТАРТ</button>
+                <div id="shop-modal" class="shop-modal" onclick="closeShop(event)">
+                    <div class="shop-panel">
+                        <div class="shop-title"><span>МАГАЗИН</span><button class="shop-close" onclick="closeShop()">×</button></div>
+                        <div class="shop-grid">
+                            <div class="shop-item">
+                                <div class="shop-item-icon">👢</div>
+                                <div class="shop-item-copy"><b>Сапог</b>+скорость бега</div>
+                                <button data-shop-item="boots" onclick="buyItem('boots')">150g</button>
+                            </div>
+                            <div class="shop-item">
+                                <div class="shop-item-icon">🧤</div>
+                                <div class="shop-item-copy"><b>Перчатка</b>+урон атаки</div>
+                                <button data-shop-item="glove" onclick="buyItem('glove')">250g</button>
+                            </div>
+                            <div class="shop-item">
+                                <div class="shop-item-icon">♥</div>
+                                <div class="shop-item-copy"><b>Реген</b>+восстановление HP</div>
+                                <button data-shop-item="regen" onclick="buyItem('regen')">200g</button>
+                            </div>
+                            <div class="shop-item">
+                                <div class="shop-item-icon">◆</div>
+                                <div class="shop-item-copy"><b>Мана</b>+мана / восстановление</div>
+                                <button data-shop-item="mana" onclick="buyItem('mana')">120g</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="shop-toast" class="shop-toast"></div>
+            </div>
+        </div>
+
+        <button class="back-to-menu-btn" onclick="exitToMainMenu()">НАЗАД В МЕНЮ</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script>
+        // ================= БАЗА ДАННЫХ ГЕРОЕВ С 3 СПОСОБНОСТЯМИ =================
+        const HEROES_DATA = [
+            // СИЛА
+            {
+                id: 'pudge',
+                name: 'Pudge',
+                attr: 'strength',
+                attrLabel: '🔴 СИЛА',
+                role: 'Танк / Инициатор / Дизейблер',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png',
+                skills: [
+                    { key: 'Q', name: 'Meat Hook', desc: 'Бросает крюк, притягивая жертву' },
+                    { key: 'W', name: 'Rot', desc: 'Замедляет и наносит урон вокруг себя' },
+                    { key: 'E', name: 'Dismember', desc: 'Заживо пожирает цель, обездвиживая её' }
+                ]
+            },
+            {
+                id: 'axe',
+                name: 'Axe',
+                attr: 'strength',
+                attrLabel: '🔴 СИЛА',
+                role: 'Инициатор / Провокатор',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/axe.png',
+                skills: [
+                    { key: 'Q', name: "Berserker's Call", desc: 'Заставляет врагов атаковать Axe' },
+                    { key: 'W', name: 'Battle Hunger', desc: 'Замедляет врага и наносит периодический урон' },
+                    { key: 'E', name: 'Culling Blade', desc: 'Мгновенно добивает врага с низким здоровьем' }
+                ]
+            },
+            {
+                id: 'earthshaker',
+                name: 'Earthshaker',
+                attr: 'strength',
+                attrLabel: '🔴 СИЛА',
+                role: 'Инициатор / Массовый контроль',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/earthshaker.png',
+                skills: [
+                    { key: 'Q', name: 'Fissure', desc: 'Создает непроходимую борозду и оглушает' },
+                    { key: 'W', name: 'Enchant Totem', desc: 'Усиливает следующую атаку в разы' },
+                    { key: 'E', name: 'Echo Slam', desc: 'Эхо-удар по площади с огромным уроном' }
+                ]
+            },
+            {
+                id: 'sven',
+                name: 'Sven',
+                attr: 'strength',
+                attrLabel: '🔴 СИЛА',
+                role: 'Керри / Инициатор',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/sven.png',
+                skills: [
+                    { key: 'Q', name: 'Storm Hammer', desc: 'Мечет грозовую перчатку, оглушая цель и область' },
+                    { key: 'W', name: 'Great Cleave', desc: 'Атаки рассекают всех врагов рядом' },
+                    { key: 'E', name: "God's Strength", desc: 'Удваивает весь базовый урон' }
+                ]
+            },
+
+            // ЛОВКОСТЬ
+            {
+                id: 'juggernaut',
+                name: 'Juggernaut',
+                attr: 'agility',
+                attrLabel: '🟢 ЛОВКОСТЬ',
+                role: 'Керри / Быстрый урон',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/juggernaut.png',
+                skills: [
+                    { key: 'Q', name: 'Blade Fury', desc: 'Крутится в танце клинка, неуязвим к магии' },
+                    { key: 'W', name: 'Healing Ward', desc: 'Тотем исцеляет союзников в процентах' },
+                    { key: 'E', name: 'Omnislash', desc: 'Серия молниеносных смертельных ударов' }
+                ]
+            },
+            {
+                id: 'phantom_assassin',
+                name: 'Phantom Assassin',
+                attr: 'agility',
+                attrLabel: '🟢 ЛОВКОСТЬ',
+                role: 'Керри / Взрывной крит',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/phantom_assassin.png',
+                skills: [
+                    { key: 'Q', name: 'Stifling Dagger', desc: 'Бросает кинжал, замедляя врага' },
+                    { key: 'W', name: 'Phantom Strike', desc: 'Телепортируется к цели с огромной скоростью атаки' },
+                    { key: 'E', name: 'Coup de Grâce', desc: 'Шанс нанести сокрушительный критический урон' }
+                ]
+            },
+            {
+                id: 'drow_ranger',
+                name: 'Drow Ranger',
+                attr: 'agility',
+                attrLabel: '🟢 ЛОВКОСТЬ',
+                role: 'Керри / Стрелок',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/drow_ranger.png',
+                skills: [
+                    { key: 'Q', name: 'Frost Arrows', desc: 'Ледяные стрелы замедляют врага' },
+                    { key: 'W', name: 'Gust', desc: 'Отталкивает врагов и накладывает безмолвие' },
+                    { key: 'E', name: 'Marksmanship', desc: 'Стрелы пробивают базовую броню противника' }
+                ]
+            },
+            {
+                id: 'antimage',
+                name: 'Anti-Mage',
+                attr: 'agility',
+                attrLabel: '🟢 ЛОВКОСТЬ',
+                role: 'Керри / Мобильный охотник',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/antimage.png',
+                skills: [
+                    { key: 'Q', name: 'Mana Break', desc: 'Сжигает ману врага при каждом ударе' },
+                    { key: 'W', name: 'Blink', desc: 'Мгновенное перемещение на расстояние' },
+                    { key: 'E', name: 'Mana Void', desc: 'Взрыв по площади от отсутствующей маны цели' }
+                ]
+            },
+
+            // ИНТЕЛЛЕКТ
+            {
+                id: 'invoker',
+                name: 'Invoker',
+                attr: 'intellect',
+                attrLabel: '🔵 ИНТЕЛЛЕКТ',
+                role: 'Маг / Заклинатель',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png',
+                skills: [
+                    { key: 'Q', name: 'Sun Strike', desc: 'Солнечный луч с небес в любую точку карты' },
+                    { key: 'W', name: 'Chaos Meteor', desc: 'Обрушивает пылающий метеорит' },
+                    { key: 'E', name: 'Deafening Blast', desc: 'Волна звука, обезоруживает и отбрасывает' }
+                ]
+            },
+            {
+                id: 'crystal_maiden',
+                name: 'Crystal Maiden',
+                attr: 'intellect',
+                attrLabel: '🔵 ИНТЕЛЛЕКТ',
+                role: 'Саппорт / Магия льда',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/crystal_maiden.png',
+                skills: [
+                    { key: 'Q', name: 'Crystal Nova', desc: 'Ледяной взрыв, замедляет скорость бега и атаки' },
+                    { key: 'W', name: 'Frostbite', desc: 'Заковывает противника в глыбу льда' },
+                    { key: 'E', name: 'Freezing Field', desc: 'Буря ледяных осколков с огромным уроном' }
+                ]
+            },
+            {
+                id: 'nevermore',
+                name: 'Shadow Fiend',
+                attr: 'intellect',
+                attrLabel: '🔵 ИНТЕЛЛЕКТ / УНИВЕРСАЛ',
+                role: 'Керри / Разрушитель душ',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/nevermore.png',
+                skills: [
+                    { key: 'Q', name: 'Shadowraze', desc: 'Взрывы тьмы на короткой, средней и дальней дистанциях' },
+                    { key: 'W', name: 'Necromastery', desc: 'Поглощает души убитых врагов, повышая урон' },
+                    { key: 'E', name: 'Requiem of Souls', desc: 'Освобождает накопленные души в разрушительном взрыве' }
+                ]
+            },
+            {
+                id: 'rubick',
+                name: 'Rubick',
+                attr: 'intellect',
+                attrLabel: '🔵 ИНТЕЛЛЕКТ',
+                role: 'Саппорт / Вор способностей',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/rubick.png',
+                skills: [
+                    { key: 'Q', name: 'Telekinesis', desc: 'Поднимает врага в воздух и бросает на землю' },
+                    { key: 'W', name: 'Fade Bolt', desc: 'Прыгающая молния, снижающая урон целей' },
+                    { key: 'E', name: 'Spell Steal', desc: 'Крадет последнее использованное заклинание врага' }
+                ]
+            },
+
+            // УНИВЕРСАЛЬНЫЕ
+            {
+                id: 'abaddon',
+                name: 'Abaddon',
+                attr: 'universal',
+                attrLabel: '🟡 УНИВЕРСАЛЬНЫЙ',
+                role: 'Танк / Саппорт / Неуязвимость',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/abaddon.png',
+                skills: [
+                    { key: 'Q', name: 'Mist Coil', desc: 'Лечит союзника или наносит урон врагу ценой здоровья' },
+                    { key: 'W', name: 'Aphotic Shield', desc: 'Щит поглощает урон и взрывается' },
+                    { key: 'E', name: 'Borrowed Time', desc: 'Переводит весь получаемый урон в исцеление' }
+                ]
+            },
+            {
+                id: 'snapfire',
+                name: 'Snapfire',
+                attr: 'universal',
+                attrLabel: '🟡 УНИВЕРСАЛЬНЫЙ',
+                role: 'Стрелок / Саппорт',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/snapfire.png',
+                skills: [
+                    { key: 'Q', name: 'Scatterblast', desc: 'Дробовой выстрел конусом' },
+                    { key: 'W', name: 'Firesnap Cookie', desc: 'Скармливает печеньку, вызывая прыжок и оглушение' },
+                    { key: 'E', name: 'Mortimer Kisses', desc: 'Жаба Мортимер плюет сгустками лавы вдаль' }
+                ]
+            },
+            {
+                id: 'void_spirit',
+                name: 'Void Spirit',
+                attr: 'universal',
+                attrLabel: '🟡 УНИВЕРСАЛЬНЫЙ',
+                role: 'Мидер / Мобильный маг',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/void_spirit.png',
+                skills: [
+                    { key: 'Q', name: 'Aether Remnant', desc: 'Призывает фантома, притягивающего врагов' },
+                    { key: 'W', name: 'Dissimilate', desc: 'Исчезает в пустоту и наносит удар по площади' },
+                    { key: 'E', name: 'Astral Step', desc: 'Рывок сквозь противников с меткой смерти' }
+                ]
+            },
+            {
+                id: 'windrunner',
+                name: 'Windranger',
+                attr: 'universal',
+                attrLabel: '🟡 УНИВЕРСАЛЬНЫЙ',
+                role: 'Стрелок / Ганкер',
+                img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/windrunner.png',
+                skills: [
+                    { key: 'Q', name: 'Shackleshot', desc: 'Связывает двух врагов или врага с деревом' },
+                    { key: 'W', name: 'Powershot', desc: 'Мощный прострел стрелой сквозь препятствия' },
+                    { key: 'E', name: 'Focus Fire', desc: 'Максимальная скорость стрельбы по одной цели' }
+                ]
+            }
+        ];
+
+        // ================= ГЕНЕРАЦИЯ СЕТКИ ГЕРОЕВ (ПЕРЕИСПОЛЬЗУЕМАЯ) =================
+        function renderHeroesGridInto(containerId, isDraftMode) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+
+            const categories = [
+                { key: 'strength', title: '🔴 СИЛА', class: 'strength' },
+                { key: 'agility', title: '🟢 ЛОВКОСТЬ', class: 'agility' },
+                { key: 'intellect', title: '🔵 ИНТЕЛЛЕКТ', class: 'intellect' },
+                { key: 'universal', title: '🟡 УНИВЕРСАЛЬНЫЕ', class: 'universal' }
+            ];
+
+            categories.forEach(cat => {
+                const col = document.createElement('div');
+                col.className = 'attr-column';
+
+                const header = document.createElement('div');
+                header.className = `attr-header ${cat.class}`;
+                header.innerText = cat.title;
+                col.appendChild(header);
+
+                const grid = document.createElement('div');
+                grid.className = 'hero-grid';
+
+                const heroesInCat = HEROES_DATA.filter(h => h.attr === cat.key);
+                heroesInCat.forEach(hero => {
+                    const card = document.createElement('div');
+                    card.className = 'hero-card';
+                    card.dataset.heroId = hero.id;
+
+                    const img = document.createElement('img');
+                    img.src = hero.img;
+                    img.alt = hero.name;
+
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'hero-name-tooltip';
+                    tooltip.innerText = hero.name;
+
+                    card.appendChild(img);
+                    card.appendChild(tooltip);
+
+                    if (isDraftMode) {
+                        card.onclick = () => previewHeroInDraft(hero, card);
+                    } else {
+                        card.onclick = () => {
+                            // Клик в обычной вкладке Герои
+                            document.querySelectorAll('#client-heroes-grid .hero-card').forEach(c => c.style.borderColor = '#242f3a');
+                            card.style.borderColor = '#2ecc71';
+                        };
+                    }
+
+                    grid.appendChild(card);
+                });
+
+                col.appendChild(grid);
+                container.appendChild(col);
+            });
+        }
+
+        // ================= НАВИГАЦИЯ ПО КЛИЕНТУ =================
+        function openPage(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            if (pageName === 'main') {
+                document.getElementById('page-main').classList.add('active');
+                document.getElementById('nav-main').classList.add('active');
+            } else if (pageName === 'heroes') {
+                document.getElementById('page-heroes').classList.add('active');
+                document.getElementById('nav-heroes').classList.add('active');
+            }
+        }
+
+        // Выдвижение правой панели выбора режимов
+        let isDrawerOpen = false;
+        function togglePlayDrawer() {
+            isDrawerOpen = !isDrawerOpen;
+            const drawer = document.getElementById('play-drawer');
+            if (isDrawerOpen) {
+                drawer.classList.add('open');
+            } else {
+                drawer.classList.remove('open');
+            }
+        }
+
+        // Выбор режимов
+        let selectedModes = ['ALL PICK'];
+        function toggleMode(element, modeName) {
+            const check = element.querySelector('.checkbox-box');
+            if (selectedModes.includes(modeName)) {
+                if (selectedModes.length === 1) return; // Минимум 1 режим
+                selectedModes = selectedModes.filter(m => m !== modeName);
+                element.classList.remove('selected');
+                check.innerText = '';
+            } else {
+                selectedModes.push(modeName);
+                element.classList.add('selected');
+                check.innerText = '✓';
+            }
+        }
+
+        // Поиск игры
+        let searchInterval = null;
+        let secondsPassed = 0;
+        function startMatchmaking() {
+            const btn = document.getElementById('find-match-btn');
+            const searchBox = document.getElementById('searching-box');
+            const timerText = document.getElementById('search-timer');
+
+            if (searchInterval) {
+                // Отмена поиска
+                clearInterval(searchInterval);
+                searchInterval = null;
+                searchBox.style.display = 'none';
+                btn.innerText = 'НАЙТИ ИГРУ';
+                btn.style.background = 'linear-gradient(180deg, #3d8a43 0%, #225a26 100%)';
+                return;
+            }
+
+            secondsPassed = 0;
+            searchBox.style.display = 'flex';
+            btn.innerText = 'ОТМЕНА';
+            btn.style.background = 'linear-gradient(180deg, #a43827 0%, #681f14 100%)';
+
+            searchInterval = setInterval(() => {
+                secondsPassed++;
+                const mins = String(Math.floor(secondsPassed / 60)).padStart(2, '0');
+                const secs = String(secondsPassed % 60).padStart(2, '0');
+                timerText.innerText = `ПОИСК ИГРЫ (${mins}:${secs})`;
+
+                if (secondsPassed >= 3) {
+                    clearInterval(searchInterval);
+                    searchInterval = null;
+                    searchBox.style.display = 'none';
+                    btn.innerText = 'НАЙТИ ИГРУ';
+                    btn.style.background = 'linear-gradient(180deg, #3d8a43 0%, #225a26 100%)';
+                    showMatchFound();
+                }
+            }, 1000);
+        }
+
+        function showMatchFound() {
+            document.getElementById('found-mode-name').innerText = selectedModes.join(', ');
+            document.getElementById('match-modal').style.display = 'flex';
+        }
+
+        // ================= ЛОГИКА СТАДИИ ВЫБОРА ГЕРОЕВ (DRAFT / PICK) =================
+        let activeDraftHero = null;
+        let playerLockedHero = null;
+        let botLockedHero = null;
+        let draftCountdownInterval = null;
+        let draftSeconds = 30;
+
+        function acceptMatch() {
+            // Закрываем модалку и ящик
+            document.getElementById('match-modal').style.display = 'none';
+            if (isDrawerOpen) togglePlayDrawer();
+
+            // Скрываем шапку и футер клиента Dota
+            document.getElementById('main-header').style.display = 'none';
+            document.getElementById('main-footer').style.display = 'none';
+            document.getElementById('main-content-area').style.display = 'none';
+
+            // Открываем экран драфта
+            const draftScreen = document.getElementById('draft-screen');
+            draftScreen.style.display = 'flex';
+
+            // Сбрасываем состояние драфта
+            activeDraftHero = null;
+            playerLockedHero = null;
+            botLockedHero = null;
+            draftSeconds = 30;
+
+            document.getElementById('draft-mode-title').innerText = selectedModes.join(', ');
+            document.getElementById('draft-timer-num').innerText = draftSeconds;
+            document.getElementById('draft-status-sub').innerText = 'ВЫБЕРИТЕ ГЕРОЯ';
+            document.getElementById('draft-status-sub').style.color = '#4cd137';
+
+            // Сброс слотов
+            const playerSlot = document.getElementById('player-draft-slot');
+            playerSlot.classList.remove('locked');
+            document.getElementById('player-slot-img').src = '';
+            document.getElementById('player-slot-lbl').innerText = 'w1nk1 (ВЫ)';
+
+            const botSlot = document.getElementById('bot-draft-slot');
+            botSlot.classList.remove('locked');
+            document.getElementById('bot-slot-img').src = '';
+            document.getElementById('bot-slot-lbl').innerText = 'ВРАГ (БОТ)';
+
+            // Сброс нижней панели
+            document.getElementById('preview-avatar-box').style.backgroundImage = 'none';
+            document.getElementById('preview-name').innerText = 'ВЫБЕРИТЕ ГЕРОЯ';
+            document.getElementById('preview-attr').innerText = 'Кликните по герою выше';
+            document.getElementById('preview-attr').style.color = '#8899a6';
+            document.getElementById('preview-role').innerText = '-';
+
+            document.getElementById('skill-1-name').innerText = 'Скилл 1';
+            document.getElementById('skill-1-desc').innerText = 'Описание способности';
+            document.getElementById('skill-2-name').innerText = 'Скилл 2';
+            document.getElementById('skill-2-desc').innerText = 'Описание способности';
+            document.getElementById('skill-3-name').innerText = 'Скилл 3 / Ульт';
+            document.getElementById('skill-3-desc').innerText = 'Описание способности';
+
+            const lockBtn = document.getElementById('lock-hero-btn');
+            lockBtn.innerText = 'ВЫБРАТЬ ГЕРОЯ';
+            lockBtn.disabled = true;
+            lockBtn.classList.remove('ready-to-pick');
+
+            // Рендерим сетку драфта
+            renderHeroesGridInto('draft-heroes-grid', true);
+
+            // Запуск таймера драфта
+            if (draftCountdownInterval) clearInterval(draftCountdownInterval);
+            draftCountdownInterval = setInterval(() => {
+                draftSeconds--;
+                if (draftSeconds <= 0) {
+                    draftSeconds = 0;
+                    clearInterval(draftCountdownInterval);
+                    // Автоматический выбор если игрок не успел
+                    if (!playerLockedHero) {
+                        const fallbackHero = activeDraftHero || HEROES_DATA[0];
+                        activeDraftHero = fallbackHero;
+                        lockInHero();
+                    }
+                }
+                document.getElementById('draft-timer-num').innerText = draftSeconds;
+            }, 1000);
+        }
+
+        // Превью героя при клике на драфте
+        function previewHeroInDraft(hero, cardEl) {
+            if (playerLockedHero) return; // Уже залочили свой выбор
+
+            activeDraftHero = hero;
+
+            // Подсветка карточки
+            document.querySelectorAll('#draft-heroes-grid .hero-card').forEach(c => c.classList.remove('selected-in-draft'));
+            cardEl.classList.add('selected-in-draft');
+
+            // Обновление превью
+            document.getElementById('preview-avatar-box').style.backgroundImage = `url('${hero.img}')`;
+            document.getElementById('preview-name').innerText = hero.name.toUpperCase();
+            document.getElementById('preview-attr').innerText = hero.attrLabel;
+            document.getElementById('preview-attr').style.color = hero.attr === 'strength' ? '#ec4e3d' : (hero.attr === 'agility' ? '#2ecc71' : (hero.attr === 'intellect' ? '#3498db' : '#e67e22'));
+            document.getElementById('preview-role').innerText = 'Роль: ' + hero.role;
+
+            // Обновление 3 способностей
+            document.getElementById('skill-1-name').innerText = hero.skills[0].name;
+            document.getElementById('skill-1-desc').innerText = hero.skills[0].desc;
+            document.getElementById('skill-2-name').innerText = hero.skills[1].name;
+            document.getElementById('skill-2-desc').innerText = hero.skills[1].desc;
+            document.getElementById('skill-3-name').innerText = hero.skills[2].name;
+            document.getElementById('skill-3-desc').innerText = hero.skills[2].desc;
+
+            // Активация кнопки
+            const lockBtn = document.getElementById('lock-hero-btn');
+            lockBtn.disabled = false;
+            lockBtn.classList.add('ready-to-pick');
+        }
+
+        // Подтверждение выбора (Lock In)
+        function lockInHero() {
+            if (!activeDraftHero || playerLockedHero) return;
+
+            playerLockedHero = activeDraftHero;
+
+            // Ставим героя в слот игрока
+            const playerSlot = document.getElementById('player-draft-slot');
+            playerSlot.classList.add('locked');
+            document.getElementById('player-slot-img').src = playerLockedHero.img;
+            document.getElementById('player-slot-lbl').innerText = playerLockedHero.name;
+
+            // Блокируем кнопку выбора
+            const lockBtn = document.getElementById('lock-hero-btn');
+            lockBtn.innerText = `ВЫБРАН: ${playerLockedHero.name.toUpperCase()}`;
+            lockBtn.disabled = true;
+            lockBtn.classList.remove('ready-to-pick');
+
+            // Помечаем карточку как занятую
+            document.querySelectorAll('#draft-heroes-grid .hero-card').forEach(card => {
+                if (card.dataset.heroId === playerLockedHero.id) {
+                    card.classList.add('disabled-hero');
+                }
+            });
+
+            document.getElementById('draft-status-sub').innerText = 'ОЖИДАНИЕ ВЫБОРА ПРОТИВНИКА...';
+            document.getElementById('draft-status-sub').style.color = '#f1c40f';
+
+            // Бот выбирает своего героя через 2 секунды
+            setTimeout(botPickHero, 2000);
+        }
+
+        // Выбор вражеского бота
+        function botPickHero() {
+            // Выбираем случайного героя, кроме взятого игроком
+            const availableHeroes = HEROES_DATA.filter(h => h.id !== playerLockedHero.id);
+            const randomIndex = Math.floor(Math.random() * availableHeroes.length);
+            botLockedHero = availableHeroes[randomIndex];
+
+            // Ставим героя в слот бота
+            const botSlot = document.getElementById('bot-draft-slot');
+            botSlot.classList.add('locked');
+            document.getElementById('bot-slot-img').src = botLockedHero.img;
+            document.getElementById('bot-slot-lbl').innerText = botLockedHero.name;
+
+            // Помечаем карточку бота как занятую
+            document.querySelectorAll('#draft-heroes-grid .hero-card').forEach(card => {
+                if (card.dataset.heroId === botLockedHero.id) {
+                    card.classList.add('disabled-hero');
+                }
+            });
+
+            // Останавливаем таймер драфта
+            if (draftCountdownInterval) clearInterval(draftCountdownInterval);
+
+            document.getElementById('draft-status-sub').innerText = 'ВСЕ ГЕРОИ ВЫБРАНЫ!';
+            document.getElementById('draft-status-sub').style.color = '#2ecc71';
+
+            // Запускаем финальный обратный отсчет 3... 2... 1...
+            startMatchCountdown();
+        }
+
+        // Короткий обратный отсчет перед матчем
+        function startMatchCountdown() {
+            const overlay = document.getElementById('countdown-overlay');
+            const digitEl = document.getElementById('countdown-digit');
+            overlay.style.display = 'flex';
+
+            let count = 3;
+            digitEl.innerText = count;
+
+            const countInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    digitEl.innerText = count;
+                } else {
+                    clearInterval(countInterval);
+                    overlay.style.display = 'none';
+                    transitionToGameScreen();
+                }
+            }, 1000);
+        }
+
+        // Переход в контейнер матча (#game-screen)
+        function transitionToGameScreen() {
+            document.getElementById('draft-screen').style.display = 'none';
+            const gameScreen = document.getElementById('game-screen');
+            gameScreen.style.display = 'flex';
+
+            // Заполняем данные на экране игры
+            document.getElementById('game-player-img').style.backgroundImage = `url('${playerLockedHero.img}')`;
+            document.getElementById('game-player-hero').innerText = `Герой: ${playerLockedHero.name} (${playerLockedHero.attrLabel})`;
+
+            document.getElementById('game-bot-img').style.backgroundImage = `url('${botLockedHero.img}')`;
+            document.getElementById('game-bot-hero').innerText = `Герой: ${botLockedHero.name} (${botLockedHero.attrLabel})`;
+
+            startMatch({
+                playerHero: playerLockedHero,
+                botHero: botLockedHero,
+                mode: selectedModes.join(', ')
+            });
+        }
+
+        // Выход назад в главное меню
+        function exitToMainMenu() {
+            stopMatch();
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('draft-screen').style.display = 'none';
+
+            // Возвращаем шапку, футер и страницу Главная
+            document.getElementById('main-header').style.display = 'flex';
+            document.getElementById('main-footer').style.display = 'flex';
+            document.getElementById('main-content-area').style.display = 'flex';
+
+            openPage('main');
+        }
+
+        // ================= ДОПОЛНЕНИЕ: ИГРОВОЙ МАТЧ =================
+        let match = null;
+        let matchPayload = null;
+        const RANGED_HERO_IDS = new Set(['drow_ranger', 'invoker', 'crystal_maiden', 'nevermore', 'rubick', 'snapfire', 'windrunner']);
+        const SHOP_ITEMS = {
+            boots: { cost: 150, name: 'Сапог' },
+            glove: { cost: 250, name: 'Перчатка' },
+            regen: { cost: 200, name: 'Реген' },
+            mana: { cost: 120, name: 'Мана' }
+        };
+
+        function startMatch(payload) {
+            stopMatch();
+            matchPayload = payload;
+            const canvas = document.getElementById('arena-canvas');
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.shadowMap.enabled = false;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x071014);
+            scene.fog = new THREE.Fog(0x071014, 150, 360);
+            const camera = new THREE.PerspectiveCamera(46, canvas.clientWidth / canvas.clientHeight, .1, 500);
+            camera.position.set(0, 72, 92);
+            camera.lookAt(0, 0, 0);
+
+            scene.add(new THREE.HemisphereLight(0xbadfff, 0x182116, 1.35));
+            const sun = new THREE.DirectionalLight(0xfff1c2, 1.15);
+            sun.position.set(25, 60, 20);
+            scene.add(sun);
+
+            match = {
+                renderer, scene, camera, canvas,
+                clock: new THREE.Clock(),
+                units: [], towers: [], creeps: [], coins: [], effects: [],
+                obstacles: [], keys: {}, gold: 0, elapsed: 0,
+                arenaSize: { width: 200, depth: 200 },
+                cameraZoom: 1,
+                attackCooldown: 0, botAttackCooldown: 0,
+                skillCd: { q: 0, w: 0 }, skillMax: { q: 7, w: 10 },
+                frameId: 0, creepTimer: 0, running: true
+            };
+
+            setupMatchWorld();
+
+            canvas.addEventListener('pointerdown', onArenaPointer);
+            canvas.addEventListener('wheel', onArenaWheel, { passive: false });
+            canvas.addEventListener('contextmenu', event => event.preventDefault());
+            window.addEventListener('keydown', onMatchKey);
+            window.addEventListener('resize', resizeMatch);
+            animateMatch();
+        }
+
+        function setupMatchWorld() {
+            if (!match || !match.running) return;
+            const { width, depth } = match.arenaSize;
+            createProceduralArena(width, depth);
+
+            const baseX = width * .39;
+            const baseZ = depth * .28;
+            const mainTowerZ = 20;
+            createTower('radiant', -baseX, -baseZ);
+            createTower('radiant', -baseX, baseZ);
+            createTower('dire', baseX, -baseZ);
+            createTower('dire', baseX, baseZ);
+            createThrone('radiant', -width * .47, mainTowerZ);
+            createThrone('dire', width * .47, mainTowerZ);
+
+            const player = createHero(matchPayload.playerHero, 'radiant', -width * .36, depth * .18);
+            const bot = createHero(matchPayload.botHero, 'dire', width * .36, -depth * .18);
+            match.player = player;
+            match.bot = bot;
+            match.units.push(player, bot);
+            match.moveTarget = null;
+            match.attackTarget = null;
+            match.cameraTarget = player.mesh.position.clone();
+            spawnCreepWave();
+            match.creepTimer = 0;
+            updateHud();
+        }
+
+        function createProceduralArena(width, depth) {
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(width, depth),
+                new THREE.MeshLambertMaterial({ color: 0x14351f, side: THREE.DoubleSide })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -.03;
+            match.scene.add(ground);
+
+            const grid = new THREE.GridHelper(width, 16, 0x537c67, 0x315742);
+            grid.position.y = .01;
+            grid.material.opacity = .28;
+            grid.material.transparent = true;
+            match.scene.add(grid);
+
+            const river = new THREE.Mesh(
+                new THREE.PlaneGeometry(width * .96, 12),
+                new THREE.MeshBasicMaterial({ color: 0x1c88a8, transparent: true, opacity: .72, side: THREE.DoubleSide })
+            );
+            river.rotation.x = -Math.PI / 2;
+            river.position.y = .025;
+            match.scene.add(river);
+
+            const lineMaterial = new THREE.LineBasicMaterial({ color: 0xd6c777, transparent: true, opacity: .58 });
+            const lanePoints = [
+                [new THREE.Vector3(-width * .47, .04, -depth * .33), new THREE.Vector3(width * .47, .04, -depth * .33)],
+                [new THREE.Vector3(-width * .47, .04, depth * .33), new THREE.Vector3(width * .47, .04, depth * .33)],
+                [new THREE.Vector3(-width * .47, .04, 0), new THREE.Vector3(width * .47, .04, 0)]
+            ];
+            lanePoints.forEach(points => match.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), lineMaterial)));
+
+            const center = new THREE.Mesh(
+                new THREE.RingGeometry(8, 8.6, 48),
+                new THREE.MeshBasicMaterial({ color: 0xf1d36c, side: THREE.DoubleSide })
+            );
+            center.rotation.x = -Math.PI / 2;
+            center.position.y = .06;
+            match.scene.add(center);
+
+            [-1, 1].forEach(side => {
+                const baseX = side * width * .44;
+                const base = new THREE.Mesh(
+                    new THREE.CylinderGeometry(11, 13, 1.2, 24),
+                    new THREE.MeshLambertMaterial({ color: side < 0 ? 0x176b78 : 0x772f32 })
+                );
+                base.position.set(baseX, .6, 0);
+                match.scene.add(base);
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(10.5, 11.2, 32),
+                    new THREE.MeshBasicMaterial({ color: side < 0 ? 0x55d7ff : 0xff6555, side: THREE.DoubleSide })
+                );
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(baseX, 1.22, 0);
+                match.scene.add(ring);
+            });
+        }
+
+        function createHero(heroData, team, x, z) {
+            const group = new THREE.Group();
+            const color = team === 'radiant' ? 0x38b957 : 0xc84b43;
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(.7, .9, 2.2, 12), new THREE.MeshLambertMaterial({ color }));
+            body.position.y = 1.1;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(.55, 12, 8), new THREE.MeshLambertMaterial({ color: 0xe0c3a0 }));
+            head.position.y = 2.65;
+            const weapon = new THREE.Mesh(new THREE.BoxGeometry(.18, 2.2, .18), new THREE.MeshLambertMaterial({ color: 0xb7c3cc }));
+            weapon.position.set(.8, 1.35, 0);
+            group.add(body, head, weapon);
+            group.position.set(x, 0, z);
+            match.scene.add(group);
+            const attackType = RANGED_HERO_IDS.has(heroData.id) ? 'ranged' : 'melee';
+            const unit = {
+                kind: 'hero', team, heroData, mesh: group, hp: 220, maxHp: 220,
+                mana: 100, maxMana: 100, radius: .9, alive: true,
+                attackType, attackRange: attackType === 'ranged' ? 14 : 5.5,
+                attackDamage: 24, attackCd: attackType === 'ranged' ? 1.1 : .85,
+                moveSpeed: 7.5, manaRegen: 5, hpRegen: 0,
+                respawnTimer: 0, moveTarget: null, target: null
+            };
+            body.userData.unit = unit;
+            head.userData.unit = unit;
+            weapon.userData.unit = unit;
+            group.scale.setScalar(Math.max(.8, 7.4 / 3.2 * .55));
+            return unit;
+        }
+
+        function createTower(team, x, z) {
+            const group = new THREE.Group();
+            const color = team === 'radiant' ? 0x42b7dd : 0xd54b3f;
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 4.2, 10), new THREE.MeshLambertMaterial({ color }));
+            base.position.y = 2.1;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.2, 10), new THREE.MeshLambertMaterial({ color: 0x5f6b73 }));
+            roof.position.y = 5.2;
+            group.add(base, roof);
+            group.position.set(x, 0, z);
+            match.scene.add(group);
+            const tower = { kind: 'tower', team, mesh: group, hp: 300, maxHp: 300, radius: 2.2, attackCd: 0, alive: true };
+            base.userData.unit = tower;
+            roof.userData.unit = tower;
+            match.towers.push(tower);
+            match.units.push(tower);
+            match.obstacles.push({ x, z, radius: 2.2 });
+            addHpBar(tower);
+        }
+
+        function createThrone(team, x, z) {
+            const group = new THREE.Group();
+            const color = team === 'radiant' ? 0x25a653 : 0xa73531;
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 3.2), new THREE.MeshLambertMaterial({ color }));
+            seat.position.y = 1.1;
+            const crown = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 8), new THREE.MeshLambertMaterial({ color: 0xf0cf55 }));
+            crown.position.y = 3.4;
+            group.add(seat, crown);
+            group.position.set(x, 0, z);
+            match.scene.add(group);
+            const throne = { kind: 'throne', team, mesh: group, hp: 550, maxHp: 550, radius: 2.8, attackCd: 0, alive: true };
+            seat.userData.unit = throne;
+            crown.userData.unit = throne;
+            match.towers.push(throne);
+            match.units.push(throne);
+            match.obstacles.push({ x, z, radius: 2.8 });
+            addHpBar(throne);
+        }
+
+        function addHpBar(unit) {
+            const bar = new THREE.Group();
+            const back = new THREE.Mesh(new THREE.PlaneGeometry(4, .28), new THREE.MeshBasicMaterial({ color: 0x30191b, side: THREE.DoubleSide }));
+            const fill = new THREE.Mesh(new THREE.PlaneGeometry(3.8, .18), new THREE.MeshBasicMaterial({ color: unit.team === 'radiant' ? 0x45d66c : 0xe44d42, side: THREE.DoubleSide }));
+            fill.position.z = .01;
+            bar.add(back, fill);
+            bar.position.y = unit.kind === 'tower' ? 7 : 5.7;
+            unit.mesh.add(bar);
+            unit.hpBar = fill;
+        }
+
+        function spawnCreepWave() {
+            if (!match || !match.running) return;
+            const { width, depth } = match.arenaSize;
+            ['radiant', 'dire'].forEach(team => {
+                const teamCreeps = match.creeps.filter(c => c.alive && c.team === team);
+                const count = Math.min(3, Math.max(0, 18 - teamCreeps.length));
+                for (let i = 0; i < count; i++) {
+                    const sign = team === 'radiant' ? -1 : 1;
+                    createCreep(team, sign * width * .43, (i - 1) * 2.2 + depth * .05);
+                }
+            });
+        }
+
+        function createCreep(team, x, z) {
+            const group = new THREE.Group();
+            const color = team === 'radiant' ? 0x7ccf72 : 0xcc5d55;
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(.42, .55, 1.25, 8), new THREE.MeshLambertMaterial({ color }));
+            body.position.y = .65;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(.38, 8, 6), new THREE.MeshLambertMaterial({ color }));
+            head.position.y = 1.45;
+            group.add(body, head);
+            group.position.set(x, 0, z);
+            match.scene.add(group);
+            const creep = {
+                kind: 'creep', team, mesh: group, hp: 72, maxHp: 72, radius: .55,
+                alive: true, attackCd: 0, attackDamage: 8, attackRange: 2.1, moveSpeed: 3.2
+            };
+            body.userData.unit = creep;
+            head.userData.unit = creep;
+            match.creeps.push(creep);
+            match.units.push(creep);
+        }
+
+        function onArenaPointer(event) {
+            if (!match || !match.running) return;
+            event.preventDefault();
+            const rect = match.canvas.getBoundingClientRect();
+            const pointer = new THREE.Vector2(
+                ((event.clientX - rect.left) / rect.width) * 2 - 1,
+                -((event.clientY - rect.top) / rect.height) * 2 + 1
+            );
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(pointer, match.camera);
+            const hitObjects = match.units.filter(u => u.alive).flatMap(u => u.mesh.children);
+            const hits = raycaster.intersectObjects(hitObjects, true);
+            const enemyHit = hits.find(hit => hit.object.userData.unit);
+            if (enemyHit) {
+                const target = enemyHit.object.userData.unit;
+                if (target.team !== match.player.team && target.alive) {
+                    match.attackTarget = target;
+                    return;
+                }
+
+            }
+            if (event.button === 2) {
+                const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+                const point = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(plane, point)) {
+                    const nearbyEnemy = match.units
+                        .filter(u => u.alive && u.team !== match.player.team && u.mesh.position.distanceTo(point) <= match.player.attackRange)
+                        .sort((a, b) => a.mesh.position.distanceTo(point) - b.mesh.position.distanceTo(point))[0];
+                    if (nearbyEnemy) {
+                        match.attackTarget = nearbyEnemy;
+                        return;
+                    }
+                    match.player.moveTarget = point;
+                    match.attackTarget = null;
+                    showClickMarker(point);
+                }
+            }
+        }
+
+        function onArenaWheel(event) {
+            if (!match || !match.running) return;
+            event.preventDefault();
+            match.cameraZoom = THREE.MathUtils.clamp(match.cameraZoom + event.deltaY * .001, .75, 1.35);
+        }
+
+        function showClickMarker(point) {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(.45, .65, 24),
+                new THREE.MeshBasicMaterial({ color: 0x35ff67, side: THREE.DoubleSide })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.copy(point);
+            ring.position.y = .08;
+            match.scene.add(ring);
+            match.effects.push({ kind: 'marker', mesh: ring, life: .65 });
+        }
+
+        function onMatchKey(event) {
+            if (!match || !match.running) return;
+            if (event.code === 'KeyQ') castQ();
+            if (event.code === 'KeyW') castW();
+        }
+
+        function castQ() {
+            const hero = match.player;
+            if (match.skillCd.q > 0 || hero.mana < 25) return;
+            hero.mana -= 25;
+            match.skillCd.q = match.skillMax.q;
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(1, 6.2, 32),
+                new THREE.MeshBasicMaterial({ color: 0x55f2ff, side: THREE.DoubleSide, transparent: true, opacity: .75 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.copy(hero.mesh.position);
+            ring.position.y = .12;
+            match.scene.add(ring);
+            match.effects.push({ kind: 'ring', mesh: ring, life: .55 });
+            match.units.filter(u => u.alive && u.team !== hero.team && u.mesh.position.distanceTo(hero.mesh.position) < 6.2)
+                .forEach(u => damageUnit(u, 55, hero));
+        }
+
+        function castW() {
+            const hero = match.player;
+            if (match.skillCd.w > 0 || hero.mana < 30) return;
+            hero.mana -= 30;
+            match.skillCd.w = match.skillMax.w;
+            const target = nearestEnemy(hero, 22);
+            if (!target) return;
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(.38, 10, 8), new THREE.MeshBasicMaterial({ color: 0x71b6ff }));
+            ball.position.copy(hero.mesh.position);
+            ball.position.y = 1.5;
+            match.scene.add(ball);
+            match.effects.push({ kind: 'projectile', mesh: ball, life: 2, target, damage: 45, source: hero });
+        }
+
+        function nearestEnemy(unit, range = Infinity) {
+            let result = null;
+            let best = range;
+            match.units.filter(u => u.alive && u.team !== unit.team).forEach(u => {
+                const d = u.mesh.position.distanceTo(unit.mesh.position);
+                if (d < best) { best = d; result = u; }
+            });
+            return result;
+        }
+
+        function damageUnit(unit, amount, source) {
+            if (!unit.alive) return;
+            unit.hp -= amount;
+            if (unit.hp <= 0) {
+                unit.hp = 0;
+                unit.alive = false;
+                if (unit.kind === 'creep') killCreep(unit);
+                if (unit.kind === 'tower' || unit.kind === 'throne') {
+                    unit.mesh.visible = false;
+                    match.obstacles = match.obstacles.filter(o => o.x !== unit.mesh.position.x || o.z !== unit.mesh.position.z);
+                    if (unit.kind === 'throne') endMatch(unit.team === 'radiant' ? 'dire' : 'radiant');
+                }
+                if (unit.kind === 'hero') {
+                    unit.mesh.visible = false;
+                    unit.respawnTimer = 5;
+                    unit.moveTarget = null;
+                    unit.target = null;
+                    if (unit === match.player) match.attackTarget = null;
+                }
+            }
+            if (unit.hpBar) unit.hpBar.scale.x = Math.max(.001, unit.hp / unit.maxHp);
+        }
+
+        function killCreep(creep) {
+            creep.mesh.visible = false;
+            const coin = new THREE.Mesh(
+                new THREE.TorusGeometry(.32, .11, 8, 18),
+                new THREE.MeshLambertMaterial({ color: 0xffd84d })
+            );
+            coin.position.copy(creep.mesh.position);
+            coin.position.y = .8;
+            coin.rotation.x = Math.PI / 2;
+            match.scene.add(coin);
+            match.coins.push({ mesh: coin, life: 18 });
+        }
+
+        function updateMatch(dt) {
+            if (!match.player) return;
+            match.elapsed += dt;
+            match.creepTimer += dt;
+            if (match.creepTimer >= 15) {
+                match.creepTimer = 0;
+                spawnCreepWave();
+            }
+            [match.player, match.bot].forEach(hero => {
+                if (!hero.alive) return;
+                hero.hp = Math.min(hero.maxHp, hero.hp + dt * hero.hpRegen);
+                hero.mana = Math.min(hero.maxMana, hero.mana + dt * hero.manaRegen);
+            });
+            updateRespawns(dt);
+            match.skillCd.q = Math.max(0, match.skillCd.q - dt);
+            match.skillCd.w = Math.max(0, match.skillCd.w - dt);
+            match.attackCooldown = Math.max(0, match.attackCooldown - dt);
+            match.botAttackCooldown = Math.max(0, match.botAttackCooldown - dt);
+
+            updateHero(match.player, dt, true);
+            updateHero(match.bot, dt, false);
+            updateCreeps(dt);
+            updateTowers(dt);
+            updateCoins(dt);
+            updateEffects(dt);
+            updateCamera(dt);
+            updateHud();
+        }
+
+        function updateRespawns(dt) {
+            [match.player, match.bot].forEach(hero => {
+                if (hero.alive || hero.respawnTimer <= 0) return;
+                hero.respawnTimer = Math.max(0, hero.respawnTimer - dt);
+                if (hero.respawnTimer <= 0) respawnHero(hero);
+            });
+        }
+
+        function respawnHero(hero) {
+            const { width } = match.arenaSize;
+            hero.mesh.position.set(hero.team === 'radiant' ? -width * .43 : width * .43, 0, 0);
+            hero.hp = hero.maxHp;
+            hero.mana = hero.maxMana;
+            hero.respawnTimer = 0;
+            hero.moveTarget = null;
+            hero.target = null;
+            hero.alive = true;
+            hero.mesh.visible = true;
+            if (hero === match.player) match.attackTarget = null;
+        }
+
+        function endMatch(winnerTeam) {
+            if (!match || !match.running) return;
+            match.running = false;
+            document.getElementById('hud-score').innerText =
+                winnerTeam === 'radiant' ? 'ПОБЕДА СВЕТА' : 'ПОБЕДА ТЬМЫ';
+        }
+
+        function updateHero(hero, dt, controlled) {
+            if (!hero.alive) return;
+            if (controlled) {
+                if (match.attackTarget && match.attackTarget.alive) {
+                    const distance = hero.mesh.position.distanceTo(match.attackTarget.mesh.position);
+                    if (distance <= hero.attackRange) {
+                        hero.moveTarget = null;
+                        if (match.attackCooldown <= 0) {
+                            performHeroAttack(hero, match.attackTarget);
+                            match.attackCooldown = hero.attackCd;
+                        }
+                    } else {
+                        moveUnit(hero, match.attackTarget.mesh.position, dt);
+                    }
+                } else if (hero.moveTarget) {
+                    moveUnit(hero, hero.moveTarget, dt);
+                    if (hero.mesh.position.distanceTo(hero.moveTarget) < .35) hero.moveTarget = null;
+                }
+            } else {
+                const target = nearestEnemy(hero, 15) || match.player;
+                if (target && target.alive) {
+                    const d = hero.mesh.position.distanceTo(target.mesh.position);
+                    if (d <= hero.attackRange && match.botAttackCooldown <= 0) {
+                        performHeroAttack(hero, target);
+                        match.botAttackCooldown = hero.attackCd;
+                    } else if (d > hero.attackRange) moveUnit(hero, target.mesh.position, dt);
+                }
+
+            }
+        }
+
+        function performHeroAttack(hero, target) {
+            if (hero.attackType === 'melee') {
+                damageUnit(target, hero.attackDamage, hero);
+                return;
+            }
+            const projectile = new THREE.Mesh(
+                new THREE.SphereGeometry(.28, 10, 8),
+                new THREE.MeshBasicMaterial({ color: hero.team === 'radiant' ? 0x55d7ff : 0xff6555 })
+            );
+            projectile.position.copy(hero.mesh.position).add(new THREE.Vector3(0, 1.5, 0));
+            match.scene.add(projectile);
+            match.effects.push({ kind: 'projectile', mesh: projectile, life: 3, target, damage: hero.attackDamage, source: hero });
+        }
+
+        function updateCreeps(dt) {
+            match.creeps.forEach(creep => {
+                if (!creep.alive) return;
+                const target = nearestEnemy(creep, 2.8);
+                if (target) {
+                    if (creep.mesh.position.distanceTo(target.mesh.position) <= creep.attackRange && creep.attackCd <= 0) {
+                        damageUnit(target, creep.attackDamage, creep);
+                        creep.attackCd = 1.05;
+                    } else moveUnit(creep, target.mesh.position, dt);
+                } else {
+                    const direction = creep.team === 'radiant' ? 1 : -1;
+                    moveUnit(creep, new THREE.Vector3(direction * match.arenaSize.width * .46, 0, 0), dt);
+                }
+                creep.attackCd = Math.max(0, creep.attackCd - dt);
+            });
+        }
+
+        function moveUnit(unit, point, dt) {
+            const direction = new THREE.Vector3(point.x - unit.mesh.position.x, 0, point.z - unit.mesh.position.z);
+            if (direction.length() < .1) return;
+            direction.normalize();
+            const next = unit.mesh.position.clone().addScaledVector(direction, unit.moveSpeed * dt);
+            const halfW = match.arenaSize.width * .48;
+            const halfD = match.arenaSize.depth * .48;
+            next.x = THREE.MathUtils.clamp(next.x, -halfW, halfW);
+            next.z = THREE.MathUtils.clamp(next.z, -halfD, halfD);
+            match.obstacles.forEach(o => {
+                const dx = next.x - o.x;
+                const dz = next.z - o.z;
+                const dist = Math.hypot(dx, dz);
+                const min = o.radius + unit.radius;
+                if (dist < min && dist > .001) {
+                    next.x = o.x + dx / dist * min;
+                    next.z = o.z + dz / dist * min;
+                }
+            });
+            unit.mesh.position.copy(next);
+        }
+
+        function updateTowers(dt) {
+            match.towers.forEach(tower => {
+                if (!tower.alive) return;
+                tower.attackCd = Math.max(0, tower.attackCd - dt);
+                if (tower.attackCd > 0) return;
+                const target = match.units.filter(u => u.alive && u.team !== tower.team && u.kind !== 'tower' && u.kind !== 'throne')
+                    .sort((a, b) => a.mesh.position.distanceTo(tower.mesh.position) - b.mesh.position.distanceTo(tower.mesh.position))[0];
+                if (target && target.mesh.position.distanceTo(tower.mesh.position) < 14) {
+                    damageUnit(target, tower.kind === 'tower' ? 22 : 38, tower);
+                    tower.attackCd = tower.kind === 'tower' ? 1.15 : 1.5;
+                    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 1, 6), new THREE.MeshBasicMaterial({ color: tower.team === 'radiant' ? 0x55d7ff : 0xff6555 }));
+                    beam.position.copy(tower.mesh.position).add(new THREE.Vector3(0, 4, 0));
+                    beam.lookAt(target.mesh.position);
+                    match.effects.push({ kind: 'beam', mesh: beam, life: .12 });
+                }
+            });
+        }
+
+        function updateCoins(dt) {
+            match.coins.forEach(coin => {
+                coin.life -= dt;
+                coin.mesh.rotation.y += dt * 5;
+                const d = coin.mesh.position.distanceTo(match.player.mesh.position);
+                if (d < 2.8) {
+                    const direction = match.player.mesh.position.clone().sub(coin.mesh.position);
+                    coin.mesh.position.addScaledVector(direction, Math.min(1, dt * 5));
+                    if (d < .75) collectCoin(coin);
+                }
+                if (coin.life <= 0) removeCoin(coin);
+            });
+        }
+
+        function collectCoin(coin) {
+            match.gold += 30;
+            const rect = match.canvas.getBoundingClientRect();
+            const screen = coin.mesh.position.clone().project(match.camera);
+            const popup = document.createElement('div');
+            popup.className = 'floating-gold';
+            popup.textContent = '+30g';
+            popup.style.left = `${(screen.x * .5 + .5) * rect.width}px`;
+            popup.style.top = `${(-screen.y * .5 + .5) * rect.height}px`;
+            document.querySelector('.arena-container').appendChild(popup);
+            setTimeout(() => popup.remove(), 1000);
+            removeCoin(coin);
+        }
+
+        function removeCoin(coin) {
+            match.scene.remove(coin.mesh);
+            const i = match.coins.indexOf(coin);
+            if (i >= 0) match.coins.splice(i, 1);
+        }
+
+        function updateEffects(dt) {
+            match.effects.forEach(effect => {
+                effect.life -= dt;
+                if (effect.kind === 'marker') effect.mesh.scale.multiplyScalar(1 + dt * 3);
+                if (effect.kind === 'ring') effect.mesh.scale.multiplyScalar(1 + dt * 3);
+                if (effect.kind === 'projectile' && effect.target.alive) {
+                    const dir = effect.target.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)).sub(effect.mesh.position);
+                    if (dir.length() < .7) {
+                        damageUnit(effect.target, effect.damage, effect.source);
+                        effect.life = 0;
+                    } else effect.mesh.position.addScaledVector(dir.normalize(), dt * 18);
+                }
+                if (effect.life <= 0) match.scene.remove(effect.mesh);
+            });
+            match.effects = match.effects.filter(e => e.life > 0);
+        }
+
+        function updateCamera(dt) {
+            if (!match.player) return;
+            const { width, depth } = match.arenaSize;
+            const hero = match.player.mesh.position;
+            const focus = new THREE.Vector3(
+                THREE.MathUtils.clamp(hero.x, -width * .5 + 18, width * .5 - 18),
+                0,
+                THREE.MathUtils.clamp(hero.z, -depth * .5 + 18, depth * .5 - 18)
+            );
+            const follow = Math.min(1, dt * 4.5);
+            match.cameraTarget.lerp(focus, follow);
+            const desired = match.cameraTarget.clone().add(new THREE.Vector3(0, 72 * match.cameraZoom, 92 * match.cameraZoom));
+            match.camera.position.lerp(desired, follow);
+            match.camera.lookAt(match.cameraTarget);
+        }
+
+        function updateHud() {
+            if (!match || !match.player) return;
+            const hero = match.player;
+            const heroData = hero.heroData;
+            document.getElementById('hud-hero-name').innerText = hero.heroData.name;
+            document.getElementById('hud-hero-attr').innerText = heroData.attrLabel;
+            document.getElementById('hud-hero-role').innerText = heroData.role;
+            document.getElementById('hud-hero-img').src = heroData.img;
+            document.getElementById('hud-hero-stats').innerText =
+                `${hero.attackType === 'ranged' ? 'Дальник' : 'Ближник'} · Урон ${hero.attackDamage} · Радиус ${hero.attackRange} · Скорость ${hero.moveSpeed}`;
+            const respawns = [];
+            if (!match.player.alive) respawns.push(`Я: ${Math.ceil(match.player.respawnTimer)}с`);
+            if (!match.bot.alive) respawns.push(`Бот: ${Math.ceil(match.bot.respawnTimer)}с`);
+            const respawnEl = document.getElementById('hud-respawn');
+            respawnEl.innerText = respawns.length ? `Респавн ${respawns.join(' · ')}` : '';
+            respawnEl.style.display = respawns.length ? 'block' : 'none';
+            document.getElementById('hud-hp').innerText = Math.max(0, Math.round(hero.hp));
+            document.getElementById('hud-mana').innerText = Math.round(hero.mana);
+            document.getElementById('hud-hp-bar').style.width = `${Math.max(0, hero.hp / hero.maxHp * 100)}%`;
+            document.getElementById('hud-mana-bar').style.width = `${hero.mana / hero.maxMana * 100}%`;
+            document.getElementById('hud-gold').innerText = `Золото: ${match.gold}`;
+            const radiant = match.towers.filter(t => t.team === 'radiant' && t.alive);
+            const dire = match.towers.filter(t => t.team === 'dire' && t.alive);
+            document.getElementById('hud-score').innerText =
+                `Башни СВЕТ/ТЬМА: ${radiant.filter(t => t.kind === 'tower').length}/${dire.filter(t => t.kind === 'tower').length} · Трон: ${radiant.filter(t => t.kind === 'throne').length}/${dire.filter(t => t.kind === 'throne').length}`;
+            ['q', 'w'].forEach(key => {
+                const el = document.getElementById(`skill-${key}-cd`);
+                const cd = match.skillCd[key];
+                el.style.opacity = cd > 0 ? '1' : '0';
+                el.innerText = cd > 0 ? cd.toFixed(1) : '';
+            });
+            updateShopButtons();
+        }
+
+        function openShop() {
+            if (!match) return;
+            document.getElementById('shop-modal').classList.add('open');
+            updateShopButtons();
+        }
+
+        function closeShop(event) {
+            if (event && event.target !== document.getElementById('shop-modal')) return;
+            document.getElementById('shop-modal').classList.remove('open');
+        }
+
+        function buyItem(itemId) {
+            if (!match) return;
+            const item = SHOP_ITEMS[itemId];
+            if (!item) return;
+            if (match.gold < item.cost) {
+                showShopToast(`Нужно ещё ${item.cost - match.gold}g`);
+                return;
+            }
+            match.gold -= item.cost;
+            const hero = match.player;
+            if (itemId === 'boots') hero.moveSpeed += 1.5;
+            if (itemId === 'glove') hero.attackDamage += 7;
+            if (itemId === 'regen') hero.hpRegen += 2;
+            if (itemId === 'mana') {
+                hero.maxMana += 30;
+                hero.mana = Math.min(hero.maxMana, hero.mana + 30);
+                hero.manaRegen += 2;
+            }
+            updateHud();
+            showShopToast(`${item.name} куплен`);
+        }
+
+        function updateShopButtons() {
+            if (!match) return;
+            document.querySelectorAll('[data-shop-item]').forEach(button => {
+                const item = SHOP_ITEMS[button.dataset.shopItem];
+                button.disabled = match.gold < item.cost;
+                button.title = button.disabled ? `Нужно ещё ${item.cost - match.gold}g` : item.name;
+            });
+        }
+
+        function showShopToast(message) {
+            const toast = document.getElementById('shop-toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            clearTimeout(match.shopToastTimer);
+            match.shopToastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+        }
+
+        function resizeMatch() {
+            if (!match) return;
+            const rect = match.canvas.getBoundingClientRect();
+            match.renderer.setSize(rect.width, rect.height);
+            match.camera.aspect = rect.width / rect.height;
+            match.camera.updateProjectionMatrix();
+        }
+
+        function animateMatch() {
+            if (!match || !match.running) return;
+            const dt = Math.min(.05, match.clock.getDelta());
+            updateMatch(dt);
+            match.renderer.render(match.scene, match.camera);
+            match.frameId = requestAnimationFrame(animateMatch);
+        }
+
+        function stopMatch() {
+            if (!match) return;
+            match.running = false;
+            cancelAnimationFrame(match.frameId);
+            match.canvas.removeEventListener('pointerdown', onArenaPointer);
+            match.canvas.removeEventListener('wheel', onArenaWheel);
+            window.removeEventListener('keydown', onMatchKey);
+            window.removeEventListener('resize', resizeMatch);
+            match.renderer.dispose();
+            match = null;
+        }
+
+        function restartMatch() {
+            if (!matchPayload) return;
+            const payload = matchPayload;
+            stopMatch();
+            startMatch(payload);
+        }
+
+        // ================= ИНИЦИАЛИЗАЦИЯ =================
+        window.onload = function() {
+            renderHeroesGridInto('client-heroes-grid', false);
+        };
+    </script>
+</body>
+</html>
